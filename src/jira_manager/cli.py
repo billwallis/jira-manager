@@ -35,9 +35,12 @@ def _create(args: argparse.Namespace) -> int:
             secret=os.environ["JIRA_SECRET"],
         )
         # TODO: Get the properties interactively, like the copier `copy` command
-        create_payload = create.CreatePayload(
-            summary="this is a test",
-        )
+        create_keys = ["summary", "description", "parent", "issue_type", "priority", "labels"]
+        create_args = {k: getattr(args, k) for k in create_keys if getattr(args, k)}
+        create_payload = create.CreatePayload(**create_args)
+        if args.debug:
+            print(create_payload)
+            return 0
         try:
             response = jc.create_issue(payload=create_payload.to_payload())
             key = response["key"]
@@ -72,7 +75,33 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     parser__create = subparsers.add_parser("create")
     create__subparsers = parser__create.add_subparsers(dest="domain")
-    create__subparsers.add_parser("issue")
+    create_issue_parser = create__subparsers.add_parser("issue")
+    create_issue_parser.add_argument("--summary", required=True)
+    create_issue_parser.add_argument("--description")
+    create_issue_parser.add_argument(
+        "--parent",
+        type=create.validate_jira_key,
+    )
+    create_issue_parser.add_argument(
+        "--issue-type",
+        type=create.IssueType.from_label,
+        choices=list(create.IssueType),
+    )
+    create_issue_parser.add_argument(
+        "--priority",
+        type=create.Priority.from_label,
+        choices=list(create.Priority),
+    )
+    create_issue_parser.add_argument(
+        "--labels",
+        type=create.Label,
+        choices=list(create.Label),
+        nargs="*",
+    )
+    create_issue_parser.add_argument(
+        "--debug",
+        action=argparse.BooleanOptionalAction,
+    )
 
     args = parser.parse_args(argv)
     if args.command == "get":
