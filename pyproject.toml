@@ -19,8 +19,10 @@ scripts.jm = "jira_manager.cli:main"
 
 [dependency-groups]
 dev = [
+    "mypy>=2.5.0",
     "poethepoet>=0.46.0",
     "pre-commit>=4.6.0",
+    "types-requests>=2.32.5",
 ]
 test = [
     "covdefaults>=2.3.0",
@@ -52,6 +54,8 @@ control.expr = "sys.platform"
 [[tool.poe.tasks.lint.switch]]
 case = "win32"
 shell = """
+    echo '=== mypy checks ==='
+    mypy .
     echo '=== pre-commit checks ==='
     SKIP=identity pre-commit run --all-files --hook-stage pre-commit
     echo '=== pre-push checks ==='
@@ -60,6 +64,8 @@ shell = """
 
 [[tool.poe.tasks.lint.switch]]
 shell = """
+    echo '\\033[0;34mmypy checks\\033[0m'
+    mypy .
     echo '\\033[0;34mpre-commit checks\\033[0m'
     SKIP=identity pre-commit run --all-files --hook-stage pre-commit
     echo '\\033[0;34mpre-push checks\\033[0m'

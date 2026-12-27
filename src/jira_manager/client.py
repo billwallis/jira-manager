@@ -63,14 +63,15 @@ class JiraClient:
         """
 
         endpoint = "rest/api/3/search/jql"
-        query = {
+        query: dict[str, str | int | None] = {
             "jql": jql,
             "maxResults": DEFAULT_PAGE_SIZE,
             "fields": ",".join(fields),
             "expand": "renderedFields,names",
             "nextPageToken": None,
         }
-        search_results, is_last = [], False
+        search_results: list[dict] = []
+        is_last = False
         while not is_last:
             response = requests.get(
                 url=self.base_url + endpoint,
