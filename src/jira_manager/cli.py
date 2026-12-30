@@ -63,20 +63,27 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="jira-manager")
     parser.add_argument(
-        "-v",
-        "--version",
+        *("-v", "--version"),
         action="version",
         version=_get_version(),
     )
-    subparsers = parser.add_subparsers(dest="command")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    subparsers.add_parser("help")
 
     parser__get = subparsers.add_parser("get")
-    get__subparsers = parser__get.add_subparsers(dest="domain")
+    get__subparsers = parser__get.add_subparsers(
+        dest="domain",
+        required=True,
+    )
     get__subparsers__issue = get__subparsers.add_parser("issue")
     get__subparsers__issue.add_argument("issue_id_or_key")
 
     parser__create = subparsers.add_parser("create")
-    create__subparsers = parser__create.add_subparsers(dest="domain")
+    create__subparsers = parser__create.add_subparsers(
+        dest="domain",
+        required=True,
+    )
     create_issue_parser = create__subparsers.add_parser("issue")
     create_issue_parser.add_argument("--summary", required=True)
     create_issue_parser.add_argument("--description")
@@ -106,13 +113,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     args = parser.parse_args(argv)
-    if args.command == "get":
-        return _get(args)
-    if args.command == "create":
-        return _create(args)
-
-    parser.print_help()
-    return 0
+    match args.command:
+        case "help":
+            parser.print_help()
+            return 0
+        case "get":
+            return _get(args)
+        case "create":
+            return _create(args)
+        case _ as unreachable:
+            assert_never(unreachable)  # pragma: no cover
 
 
 if __name__ == "__main__":
