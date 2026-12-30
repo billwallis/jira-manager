@@ -1,9 +1,6 @@
 import contextlib
 import dataclasses
 import os
-import pathlib
-import subprocess
-import sys
 import unittest.mock
 from collections.abc import Generator, Sequence
 from typing import Any
@@ -83,20 +80,27 @@ def mock_jira_client(
     )
 
 
-def test__cli__can_print_version():
-    exe = str(pathlib.Path(sys.executable).parent / "jira-manager")
-    proc = subprocess.run((exe, "--version"), capture_output=True)
-    assert proc.returncode == 0
-    assert proc.stdout == b"jira-manager 0.0.0\n"
+def test__cli__can_print_version(capsys: pytest.CaptureFixture):
+    with pytest.raises(SystemExit) as err:
+        cli.main(["--version"])
+
+    captured = capsys.readouterr()
+    assert err.value.code == 0
+    assert captured.out == "jira-manager 0.0.0\n"
+    assert captured.err == ""
 
 
 def test__help__prints_help(capsys: pytest.CaptureFixture):
     rc = cli.main(["help"])
-    captured = capsys.readouterr()
-    exe = str(pathlib.Path(sys.executable).parent / "jira-manager")
-    help_ = subprocess.run((exe, "--help"), capture_output=True)
     assert rc == 0
-    assert captured.out == help_.stdout.decode("utf-8")
+    captured__cmd = capsys.readouterr()
+
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    captured__opt = capsys.readouterr()
+
+    assert captured__cmd.out == captured__opt.out
+    assert captured__cmd.err == captured__opt.err
 
 
 def test__cli__can_get_issue(capsys: pytest.CaptureFixture):
