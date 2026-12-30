@@ -63,12 +63,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="jira-manager")
     parser.add_argument(
-        "-v",
-        "--version",
+        *("-v", "--version"),
         action="version",
         version=_get_version(),
     )
     subparsers = parser.add_subparsers(dest="command")
+
+    subparsers.add_parser("help")
 
     parser__get = subparsers.add_parser("get")
     get__subparsers = parser__get.add_subparsers(dest="domain")
@@ -106,6 +107,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     args = parser.parse_args(argv)
+    if args.command == "help":
+        parser.print_help()
+        return 0
     if args.command == "get":
         return _get(args)
     if args.command == "create":

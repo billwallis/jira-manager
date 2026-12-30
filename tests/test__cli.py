@@ -99,6 +99,15 @@ def test__cli__no_args_prints_help(capsys: pytest.CaptureFixture):
     assert captured.out == help_.stdout.decode("utf-8")
 
 
+def test__help__prints_help(capsys: pytest.CaptureFixture):
+    rc = cli.main(["help"])
+    captured = capsys.readouterr()
+    exe = str(pathlib.Path(sys.executable).parent / "jira-manager")
+    help_ = subprocess.run((exe, "--help"), capture_output=True)
+    assert rc == 0
+    assert captured.out == help_.stdout.decode("utf-8")
+
+
 def test__cli__can_get_issue(capsys: pytest.CaptureFixture):
     with env_vars():
         rc = cli.main(["get", "issue", "ABC-123"])
