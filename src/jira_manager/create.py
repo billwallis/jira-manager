@@ -1,7 +1,7 @@
 import dataclasses
 import enum
 import re
-from typing import Self
+from typing import Self, TypedDict, NotRequired, Required
 
 PROJECT_ID = "19684"  # Data Ecosystem & AI: Finance  (DEFIN)
 TEAM_ID = "6933e7bd-dfcc-4128-85e3-1031949546a0"  # DEFIN_KIWI
@@ -67,6 +67,46 @@ class Label(enum.StrEnum):
     RED = "RedKiwi"
 
 
+class IDValue(TypedDict):
+    id: str
+
+
+class KeyValue(TypedDict):
+    key: str
+
+
+class MarshalledPayloadDescriptionContentItem(TypedDict):
+    text: str
+    type: str
+
+
+class MarshalledPayloadDescriptionContent(TypedDict):
+    content: MarshalledPayloadDescriptionContentItem
+    type: str
+
+
+class MarshalledPayloadDescription(TypedDict):
+    content: list[MarshalledPayloadDescriptionContent]
+    type: str
+    version: int
+
+
+class MarshalledPayloadFields(TypedDict):
+    assignee: NotRequired[IDValue]
+    description: NotRequired[MarshalledPayloadDescription]
+    issuetype: NotRequired[IDValue]
+    labels: NotRequired[list[str]]
+    parent: NotRequired[KeyValue]
+    priority: NotRequired[IDValue]
+    project: Required[IDValue]
+    summary: Required[str]
+    customfield_10001: Required[str]  # team
+
+
+class MarshalledPayload(TypedDict):
+    fields: MarshalledPayloadFields
+
+
 @dataclasses.dataclass
 class CreatePayload:
     summary: str
@@ -80,7 +120,8 @@ class CreatePayload:
     project: str = dataclasses.field(default=PROJECT_ID)
     team: str = dataclasses.field(default=TEAM_ID)
 
-    def to_payload(self) -> dict:
+    # TODO: I think this should live in the client, not here :thinking:
+    def to_payload(self) -> MarshalledPayload:
         assignee = {} if self.assignee is None else {
             "assignee": {"id": self.assignee},
         }

@@ -1,0 +1,89 @@
+import pytest
+
+from jira_manager import create
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "A-0",
+        "ABC-123",
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ-1234567890",
+    ],
+)
+def test__validate_jira_key__can_match_valid_key(key: str):
+    assert key == create.validate_jira_key(key)
+
+
+@pytest.mark.parametrize(
+    "key",
+    ["", "A", "0", "A0", "abc-123", "ABC_123"],
+)
+def test__validate_jira_key__raises_error_with_invalid_key(key: str):
+    with pytest.raises(ValueError):
+        create.validate_jira_key(key)
+
+
+class CustomLabelledEnum(create.LabelledEnum):
+    FOO = create.LabelledID(id="101", label="Foo")
+    BAR = create.LabelledID(id="102", label="Bar")
+    BAZ = create.LabelledID(id="103", label="Baz")
+
+
+@pytest.mark.parametrize(
+    "id_, label",
+    [
+        ("101", "Foo"),
+        ("102", "Bar"),
+        ("103", "Baz"),
+    ],
+)
+def test__labelled_enum__can_be_instantiated_from_label(
+    id_: str,
+    label: str,
+):
+    labelled_enum = CustomLabelledEnum.from_label(label=label)
+    assert labelled_enum.id == id_
+    assert labelled_enum.label == label
+    assert str(labelled_enum) == label
+
+
+def test__labelled_enum__raises_error_on_unknown_label():
+    with pytest.raises(ValueError):
+        CustomLabelledEnum.from_label("Unknown")
+
+
+def test__payload__can_be_minimally_instantiated():
+    payload = create.CreatePayload(summary="Something")
+    assert payload.summary == "Something"
+    assert payload.assignee is None
+    assert payload.description is None
+    assert payload.issue_type == create.IssueType.TASK
+    assert payload.labels is None
+    assert payload.parent is None
+    assert payload.priority is None
+    assert payload.project == create.PROJECT_ID
+    assert payload.team == create.TEAM_ID
+
+
+@pytest.mark.parametrize(
+    "payload, marshalled",
+    [
+        (
+            create.CreatePayload(summary="Something"),
+            create.MarshalledPayload(
+                fields={
+                    "summary": "Something",
+                    "issuetype": {"id": create.IssueType.TASK.id},
+                    "project": {"id": create.PROJECT_ID},
+                    "customfield_10001": create.TEAM_ID,
+                },
+            ),
+        ),
+    ],
+)
+def test__payload__can_be_converted_to_payload(
+    payload: create.CreatePayload,
+    marshalled: create.MarshalledPayload,
+):
+    assert payload.to_payload() == marshalled
