@@ -4,10 +4,12 @@ import argparse
 import importlib.metadata
 import json
 import os
+import sys
 from collections.abc import Sequence
 from typing import assert_never
 
-from jira_manager import client, create
+from jira_manager import create
+from jira_manager.client import JiraClient
 
 
 def _get_version() -> str:
@@ -16,7 +18,7 @@ def _get_version() -> str:
 
 def _get(args: argparse.Namespace) -> int:
     if args.domain == "issue":
-        jc = client.JiraClient(
+        jc = JiraClient(
             domain=os.environ["JIRA_DOMAIN"],
             key=os.environ["JIRA_KEY"],
             secret=os.environ["JIRA_SECRET"],
@@ -24,12 +26,12 @@ def _get(args: argparse.Namespace) -> int:
         print(json.dumps(jc.get_issue(args.issue_id_or_key)))
         return 0
 
-    raise assert_never(args.domain)  # this should be handled by argparse
+    raise assert_never(args.domain)  # pragma: no cover  (this is handled by argparse)
 
 
 def _create(args: argparse.Namespace) -> int:
     if args.domain == "issue":
-        jc = client.JiraClient(
+        jc = JiraClient(
             domain=os.environ["JIRA_DOMAIN"],
             key=os.environ["JIRA_KEY"],
             secret=os.environ["JIRA_SECRET"],
@@ -48,10 +50,10 @@ def _create(args: argparse.Namespace) -> int:
             print(json.dumps({"key": key, "url": url}))
             return 0
         except RuntimeError as err:
-            print(err)
+            print(f"error: {err}", file=sys.stderr)
             return 1
 
-    raise assert_never(args.domain)  # this should be handled by argparse
+    raise assert_never(args.domain)  # pragma: no cover  (this is handled by argparse)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
