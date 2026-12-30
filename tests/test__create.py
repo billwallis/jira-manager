@@ -1,6 +1,6 @@
 import pytest
 
-from jira_manager import create
+from jira_manager import create, config
 
 
 @pytest.mark.parametrize(
@@ -25,9 +25,9 @@ def test__validate_jira_key__raises_error_with_invalid_key(key: str):
 
 
 class CustomLabelledEnum(create.LabelledEnum):
-    FOO = create.LabelledID(id="101", label="Foo")
-    BAR = create.LabelledID(id="102", label="Bar")
-    BAZ = create.LabelledID(id="103", label="Baz")
+    FOO = config.LabelledID(id="101", label="Foo")
+    BAR = config.LabelledID(id="102", label="Bar")
+    BAZ = config.LabelledID(id="103", label="Baz")
 
 
 @pytest.mark.parametrize(
