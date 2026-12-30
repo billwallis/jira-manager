@@ -32,6 +32,7 @@ class LabelledEnum(enum.Enum):
             if issue_type.label == label:
                 return issue_type
 
+        # noinspection bad-return
         return cls(label)
 
     @property
@@ -81,7 +82,7 @@ class MarshalledPayloadDescriptionContentItem(TypedDict):
 
 
 class MarshalledPayloadDescriptionContent(TypedDict):
-    content: MarshalledPayloadDescriptionContentItem
+    content: list[MarshalledPayloadDescriptionContentItem]
     type: str
 
 
@@ -115,59 +116,50 @@ class CreatePayload:
     description: str | None = dataclasses.field(default=None)
     issue_type: IssueType = dataclasses.field(default=IssueType.TASK)
     labels: list[Label] | None = dataclasses.field(default=None)
-    parent: None = dataclasses.field(default=None)
+    parent: str | None = dataclasses.field(default=None)
     priority: Priority | None = dataclasses.field(default=None)
     project: str = dataclasses.field(default=PROJECT_ID)
     team: str = dataclasses.field(default=TEAM_ID)
 
+    def __post_init__(self) -> None:
+        if self.parent is not None:
+            validate_jira_key(self.parent)
+
     # TODO: I think this should live in the client, not here :thinking:
     def to_payload(self) -> MarshalledPayload:
-        assignee = {} if self.assignee is None else {
-            "assignee": {"id": self.assignee},
-        }
-        description = {} if self.description is None else {
-            "description": {
-              "content": [
-                {
-                  "content": [
-                    {
-                      "text": self.description,
-                      "type": "text"
-                    }
-                  ],
-                  "type": "paragraph"
-                }
-              ],
-              "type": "doc",
-              "version": 1
+        payload = MarshalledPayload(
+            fields={
+                "summary": self.summary,
+                "project": {"id": self.project},
+                "customfield_10001": self.team,
+                "issuetype": {"id": self.issue_type.id},
             },
-        }
-        issue_type = {"issuetype": {"id": self.issue_type.id}}
-        labels: dict[str, list[Label]] = {} if self.labels is None else {
-            "labels": self.labels,
-        }
-        parent: dict[str, dict] = {} if self.parent is None else {
-            # TODO: Enforce that `self.parent` is a key, not ID or name
-            "parent": {"key": self.parent},
-        }
-        priority = {} if self.priority is None else {
-            "priority": {"id": self.priority.id},
-        }
-        project = {"project": {"id": self.project}}
-        summary = {"summary": self.summary}
-        team = {"customfield_10001": self.team}
+        )
 
-        return {
-            "fields": (
-                {}
-                | assignee
-                | description
-                | issue_type
-                | labels
-                | parent
-                | priority
-                | project
-                | summary
-                | team
+        if self.description is not None:
+            payload["fields"]["description"] = MarshalledPayloadDescription(
+                content=[
+                    MarshalledPayloadDescriptionContent(
+                        content=[
+                            MarshalledPayloadDescriptionContentItem(
+                                text=self.description,
+                                type="text",
+                            ),
+                        ],
+                        type="paragraph",
+                    ),
+                ],
+                type="doc",
+                version=1,
             )
-        }
+
+        if self.assignee is not None:
+            payload["fields"]["assignee"] = IDValue(id=self.assignee)
+        if self.labels is not None:
+            payload["fields"]["labels"] = [str(l) for l in self.labels]
+        if self.parent is not None:
+            payload["fields"]["parent"] = KeyValue(key=self.parent)
+        if self.priority is not None:
+            payload["fields"]["priority"] = IDValue(id=self.priority.id)
+
+        return payload

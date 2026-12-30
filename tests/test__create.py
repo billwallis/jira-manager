@@ -80,6 +80,46 @@ def test__payload__can_be_minimally_instantiated():
                 },
             ),
         ),
+        (
+            create.CreatePayload(
+                summary="Something else",
+                project="12345",
+                team="ab12-34cd",
+                issue_type=create.IssueType.STORY,
+                description="What a beaut!",
+                assignee="1729",
+                labels=[create.Label.ENGINEERING, create.Label.ORANGE],
+                parent="FOO-999",
+                priority=create.Priority.VERY_HIGH,
+            ),
+            create.MarshalledPayload(
+                fields={
+                    "summary": "Something else",
+                    "project": {"id": "12345"},
+                    "customfield_10001": "ab12-34cd",
+                    "issuetype": {"id": create.IssueType.STORY.id},
+                    "description": {
+                        "content": [
+                            {
+                                "content": [
+                                    {
+                                        "text": "What a beaut!",
+                                        "type": "text",
+                                    },
+                                ],
+                                "type": "paragraph",
+                            },
+                        ],
+                        "type": "doc",
+                        "version": 1,
+                    },
+                    "assignee": {"id": "1729"},
+                    "labels": ["KiwiEngineering", "OrangeKiwi"],
+                    "parent": {"key": "FOO-999"},
+                    "priority": {"id": "10016"},
+                },
+            ),
+        ),
     ],
 )
 def test__payload__can_be_converted_to_payload(
