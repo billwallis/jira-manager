@@ -26,6 +26,10 @@ pre-commit install --install-hooks
 
 ## Usage
 
-```shell
-jm project <project-key>
-```
+Run `jira-manager help` or `jira-manager --help` for help.
+
+Requires the following environment variables to be set:
+
+- `JIRA_DOMAIN`: The domain of your instance, e.g. `domain` in `https://domain.atlassian.net/`
+- `JIRA_KEY`: The Atlassian username
+- `JIRA_SECRET`: The corresponding password
