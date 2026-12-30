@@ -8,9 +8,21 @@ name = "jira-manager"
 version = "0.0.0"
 description = "CLI for managing Jira projects"
 authors = [{name = "billwallis"}]
+maintainers = [{name = "billwallis"}]
 readme = "README.md"
+urls.Homepage = "https://github.com/billwallis/jira-manager"
+urls.Repository = "https://github.com/billwallis/jira-manager"
+urls.Issues = "https://github.com/billwallis/jira-manager/issues"
+urls.Documentation = "https://github.com/billwallis/jira-manager/blob/main/README.md"
+license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
 dependencies = [
     "requests>=2.32.5",
 ]
@@ -19,30 +31,53 @@ scripts.jm = "jira_manager.cli:main"
 
 [dependency-groups]
 dev = [
-    "poethepoet>=0.46.0",
-    "pre-commit>=4.6.0",
+    "mypy>=2.5.0",
+    "poethepoet>=0.48.0",
+    "pre-commit>=4.6.2",
+    "types-requests>=2.32.5",
 ]
 test = [
     "covdefaults>=2.3.0",
-    "coverage>=7.13.5",
-    "pytest>=9.0.3",
+    "coverage>=7.16.0",
+    "pytest>=9.1.1",
+]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+
+[tool.coverage]
+#run.patch = ["subprocess"]
+#run.parallel = true
+run.source = ["src", "tests"]
+run.plugins = ["covdefaults"]  # https://youtu.be/70T6OxKwxm0
+report.fail_under = 100
+report.exclude_lines = [
+    "@pytest.mark.skip",
+    "@pytest.mark.xfail",
 ]
 
 
 [tool.poe]
 verbosity = -1
-envfile.optional = ".env"
+#envfile.optional = ".env"
 
 [tool.poe.tasks]
 install.shell = """
-    pip install --editable . --group dev --group test
+    pip install \
+        --editable . \
+        --group dev \
+        --group test \
+        --uploaded-prior-to P7D \
+        --force-reinstall
     pre-commit install --install-hooks
 """
 test.shell = """
     coverage erase
     coverage run -m pytest -vvv
     coverage xml --quiet
-    coverage report --no-skip-covered --include 'tests/*'
+    coverage report --no-skip-covered --include 'tests/*' --fail-under 100
     coverage report --no-skip-covered --include 'src/*'
 """
 
@@ -52,6 +87,8 @@ control.expr = "sys.platform"
 [[tool.poe.tasks.lint.switch]]
 case = "win32"
 shell = """
+    echo '=== mypy checks ==='
+    mypy .
     echo '=== pre-commit checks ==='
     SKIP=identity pre-commit run --all-files --hook-stage pre-commit
     echo '=== pre-push checks ==='
@@ -60,23 +97,10 @@ shell = """
 
 [[tool.poe.tasks.lint.switch]]
 shell = """
+    echo '\\033[0;34mmypy checks\\033[0m'
+    mypy .
     echo '\\033[0;34mpre-commit checks\\033[0m'
     SKIP=identity pre-commit run --all-files --hook-stage pre-commit
     echo '\\033[0;34mpre-push checks\\033[0m'
     SKIP=identity pre-commit run --all-files --hook-stage pre-push
 """
-
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-
-[tool.coverage]
-run.patch = ["subprocess"]
-run.parallel = true
-run.source = ["src", "tests"]
-run.plugins = ["covdefaults"]  # https://youtu.be/70T6OxKwxm0
-report.fail_under = 80
-report.exclude_lines = [
-    "@pytest.mark.skip",
-    "@pytest.mark.xfail",
-]

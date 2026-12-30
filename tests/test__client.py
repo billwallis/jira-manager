@@ -4,7 +4,7 @@ import types
 import pytest
 import requests
 
-from jira_manager import client
+from jira_manager import client, create
 
 
 @pytest.fixture
@@ -35,7 +35,7 @@ def test__client__can_post_graphql_query(
         assert kwargs["url"] == "https://foo-bar.atlassian.net/gateway/api/graphql"
         assert kwargs["data"] == f'{{"query": "{query}", "variables": {{}}}}'
 
-    monkeypatch.setattr(requests, "post", mock_post)  # type: ignore
+    monkeypatch.setattr(requests, "post", mock_post)
     jira_client.graphql(query=query)
 
 
@@ -61,7 +61,7 @@ def test__client__can_search_jql(
             json=lambda: {"issues": [], "isLast": True},
         )
 
-    monkeypatch.setattr(requests, "get", mock_get)  # type: ignore
+    monkeypatch.setattr(requests, "get", mock_get)
     jira_client.search_jql(jql=jql, fields=fields)
 
 
@@ -98,7 +98,7 @@ def test__client__can_search_jql_with_multiple_results(
     def mock_get(**kwargs):
         return search_results[kwargs["params"].get("nextPageToken")]
 
-    monkeypatch.setattr(requests, "get", mock_get)  # type: ignore
+    monkeypatch.setattr(requests, "get", mock_get)
     results = jira_client.search_jql(jql="project = X", fields=[])
     assert results == ["X-1", "X-2", "X-3", "X-4", "X-5", "X-6", "X-7", "X-8"]
 
@@ -113,7 +113,7 @@ def test__client__search_jql_raises_runtime_error_without_200(
             text="oh no!",
         )
 
-    monkeypatch.setattr(requests, "get", mock_get)  # type: ignore
+    monkeypatch.setattr(requests, "get", mock_get)
     with pytest.raises(RuntimeError):
         jira_client.search_jql(jql="project = X", fields=[])
 
@@ -131,7 +131,7 @@ def test__client__search_jql_json_error_exits_early(
             json=lambda: raise_json_decode_error(),
         )
 
-    monkeypatch.setattr(requests, "get", mock_get)  # type: ignore
+    monkeypatch.setattr(requests, "get", mock_get)
     results = jira_client.search_jql(jql="project = X", fields=[])
     assert results == []
 
@@ -147,9 +147,59 @@ def test__client__search_jql_missing_keys_raises_value_error(
             json=lambda: {"issues": ["X-1", "X-2", "X-3"]},
         )
 
-    monkeypatch.setattr(requests, "get", mock_get)  # type: ignore
+    monkeypatch.setattr(requests, "get", mock_get)
     with pytest.raises(ValueError):
         jira_client.search_jql(jql="project = X", fields=[])
+
+
+def test__client__can_create_issue(
+    jira_client: client.JiraClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    issue = {
+        "id": "12345",
+        "self": "https://domain.atlassian.net/rest/api/3/issue/12345",
+        "key": "ABC-123",
+        "fields": {
+            "summary": "Something awesome",
+            "project": {
+              "self": "https://domain.atlassian.net/rest/api/3/project/1729",
+              "id": "1729",
+              "key": "AWE",
+              "name": "Project Awesome",
+            },
+        },
+    }
+    def mock_post(**kwargs):
+        return types.SimpleNamespace(
+            status_code=http.HTTPStatus.CREATED,
+            json=lambda: issue,
+        )
+
+    payload = create.MarshalledPayload(
+        fields={
+            "project": {"id": "1729"},
+            "summary": "Something awesome",
+            "customfield_10001": "12ab-cd34",
+        },
+    )
+    monkeypatch.setattr(requests, "post", mock_post)
+    assert jira_client.create_issue(payload) == issue
+
+
+def test__client__create_issue_raises_error(
+    jira_client: client.JiraClient,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    def mock_post(**kwargs):
+        return types.SimpleNamespace(
+            status_code=http.HTTPStatus.BAD_REQUEST,
+            text="Bad request",
+        )
+
+    monkeypatch.setattr(requests, "post", mock_post)
+    with pytest.raises(RuntimeError):
+        jira_client.create_issue({"foo": "bar"})  # type: ignore
 
 
 def test__client__can_get_issue_by_key(
@@ -168,7 +218,7 @@ def test__client__can_get_issue_by_key(
             json=lambda: issue,
         )
 
-    monkeypatch.setattr(requests, "get", mock_get)  # type: ignore
+    monkeypatch.setattr(requests, "get", mock_get)
     assert jira_client.get_issue(issue_id_or_key="ABC-123") == issue
 
 
@@ -182,7 +232,7 @@ def test__client__get_issue_raises_error(
             text="Issue not found",
         )
 
-    monkeypatch.setattr(requests, "get", mock_get)  # type: ignore
+    monkeypatch.setattr(requests, "get", mock_get)
     with pytest.raises(RuntimeError):
         jira_client.get_issue(issue_id_or_key="ABC-123")
 
@@ -202,7 +252,7 @@ def test__client__can_get_fields(
             json=lambda: fields,
         )
 
-    monkeypatch.setattr(requests, "get", mock_get)  # type: ignore
+    monkeypatch.setattr(requests, "get", mock_get)
     assert jira_client.get_fields() == fields
 
 
@@ -216,6 +266,6 @@ def test__client__get_fields_raises_error(
             text="You shall not pass!",
         )
 
-    monkeypatch.setattr(requests, "get", mock_get)  # type: ignore
+    monkeypatch.setattr(requests, "get", mock_get)
     with pytest.raises(RuntimeError):
         jira_client.get_fields()

@@ -4,6 +4,8 @@ import json
 import requests
 import requests.auth
 
+from jira_manager import create
+
 BASE_URL = "https://{domain}.atlassian.net/"
 DEFAULT_TIMEOUT_SECONDS = 60
 DEFAULT_PAGE_SIZE = 100
@@ -63,14 +65,15 @@ class JiraClient:
         """
 
         endpoint = "rest/api/3/search/jql"
-        query = {
+        query: dict[str, str | int | None] = {
             "jql": jql,
             "maxResults": DEFAULT_PAGE_SIZE,
             "fields": ",".join(fields),
             "expand": "renderedFields,names",
             "nextPageToken": None,
         }
-        search_results, is_last = [], False
+        search_results: list[dict] = []
+        is_last = False
         while not is_last:
             response = requests.get(
                 url=self.base_url + endpoint,
@@ -99,7 +102,7 @@ class JiraClient:
 
         return search_results
 
-    def create_issue(self, payload: dict) -> dict:
+    def create_issue(self, payload: create.MarshalledPayload) -> dict:
         """
         https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-post
         """
