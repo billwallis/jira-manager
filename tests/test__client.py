@@ -4,7 +4,7 @@ import types
 import pytest
 import requests
 
-from jira_manager import client
+from jira_manager import client, create
 
 
 @pytest.fixture
@@ -176,12 +176,13 @@ def test__client__can_create_issue(
             json=lambda: issue,
         )
 
-    payload = {
-        "fields": {
-            "project": {"project": {"id": "1729"}},
-            "summary": {"summary": "Something awesome"},
+    payload = create.MarshalledPayload(
+        fields={
+            "project": {"id": "1729"},
+            "summary": "Something awesome",
+            "customfield_10001": "12ab-cd34",
         },
-    }
+    )
     monkeypatch.setattr(requests, "post", mock_post)
     assert jira_client.create_issue(payload) == issue
 
@@ -198,7 +199,7 @@ def test__client__create_issue_raises_error(
 
     monkeypatch.setattr(requests, "post", mock_post)
     with pytest.raises(RuntimeError):
-        jira_client.create_issue({"foo": "bar"})
+        jira_client.create_issue({"foo": "bar"})  # type: ignore
 
 
 def test__client__can_get_issue_by_key(
