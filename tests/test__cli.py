@@ -1,8 +1,11 @@
+import contextlib
 import dataclasses
+import os
 import pathlib
 import subprocess
 import sys
-from collections.abc import Sequence
+import unittest.mock
+from collections.abc import Generator, Sequence
 from typing import Any
 
 import pytest
@@ -11,6 +14,19 @@ from jira_manager import cli
 import jira_manager.client
 
 BASE_URL = "https://domain.atlassian.net/"
+
+
+@contextlib.contextmanager
+def env_vars() -> Generator[None]:
+    with unittest.mock.patch.dict(
+        os.environ,
+        {
+            "JIRA_DOMAIN": "domain",
+            "JIRA_KEY": "foo@bar.com",
+            "JIRA_SECRET": "shhh!",
+        }
+    ):
+        yield
 
 
 @dataclasses.dataclass
@@ -84,7 +100,9 @@ def test__cli__no_args_prints_help(capsys: pytest.CaptureFixture):
 
 
 def test__cli__can_get_issue(capsys: pytest.CaptureFixture):
-    rc = cli.main(["get", "issue", "ABC-123"])
+    with env_vars():
+        rc = cli.main(["get", "issue", "ABC-123"])
+
     captured = capsys.readouterr()
     assert rc == 0
     assert captured.out == '{"id": "12345", "self": "https://domain.atlassian.net/rest/api/3/issue/12345", "key": "ABC-123", "fields": {}}\n'
@@ -116,7 +134,9 @@ def test__cli__create_issue__can_create_an_issue(
     args: Sequence[str],
     expected: str,
 ):
-    rc = cli.main(["create", "issue", *args])
+    with env_vars():
+        rc = cli.main(["create", "issue", *args])
+
     captured = capsys.readouterr()
     assert rc == 0
     assert captured.out == expected
@@ -126,7 +146,9 @@ def test__cli__create_issue__can_create_an_issue(
 def test__cli__create_issue__is_skipped_when_debugging_enabled(
     capsys: pytest.CaptureFixture,
 ):
-    rc = cli.main(["create", "issue", "--summary", "Test 1", "--debug"])
+    with env_vars():
+        rc = cli.main(["create", "issue", "--summary", "Test 1", "--debug"])
+
     captured = capsys.readouterr()
     assert rc == 0
     assert captured.out == "CreatePayload(summary='Test 1', assignee=None, description=None, issue_type=<IssueType.TASK: LabelledID(id='10021', label='Task')>, labels=None, parent=None, priority=None, project='19684', team='6933e7bd-dfcc-4128-85e3-1031949546a0')\n"
@@ -136,7 +158,9 @@ def test__cli__create_issue__is_skipped_when_debugging_enabled(
 def test__cli__create_issue__returns_non_zero_exit_code_on_failure(
     capsys: pytest.CaptureFixture,
 ):
-    rc = cli.main(["create", "issue", "--summary", "error"])
+    with env_vars():
+        rc = cli.main(["create", "issue", "--summary", "error"])
+
     captured = capsys.readouterr()
     assert rc == 1
     assert captured.out == ""

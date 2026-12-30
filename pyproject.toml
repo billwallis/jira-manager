@@ -33,7 +33,6 @@ test = [
 
 [tool.poe]
 verbosity = -1
-envfile.optional = ".env"
 
 [tool.poe.tasks]
 install.shell = """
