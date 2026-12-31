@@ -3,9 +3,11 @@ import functools
 import pathlib
 import dataclasses
 import tomllib
-from typing import Literal, Self
+from typing import Any, Literal, Self, TypeAlias
 
 # TODO: Dynamic construction from the class annotations?
+
+Data: TypeAlias = dict[str, Any]
 
 
 @dataclasses.dataclass
@@ -14,7 +16,7 @@ class StrEnumConfig:
     enum_data: dict[str, str]
 
     @classmethod
-    def from_dict(cls, data: dict) -> Self:
+    def from_dict(cls, data: Data) -> Self:
         return cls(
             enum_type=data["enum_type"],
             enum_data=data["enum_data"],
@@ -30,7 +32,7 @@ class LabelledID:
 class LabelledEnum(enum.Enum):
     value: LabelledID
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.label
 
     @classmethod
@@ -57,7 +59,7 @@ class LabelledEnumConfig:
     enum_data: dict[str, LabelledID]
 
     @classmethod
-    def from_dict(cls, data: dict) -> Self:
+    def from_dict(cls, data: Data) -> Self:
         return cls(
             enum_type=data["enum_type"],
             enum_data={
@@ -73,7 +75,7 @@ class IssueConfig:
     label: StrEnumConfig
 
     @classmethod
-    def from_dict(cls, data: dict) -> Self:
+    def from_dict(cls, data: Data) -> Self:
         return cls(
             issue_types=LabelledEnumConfig.from_dict(data=data["issue_types"]),
             priority=LabelledEnumConfig.from_dict(data=data["priority"]),
@@ -88,7 +90,7 @@ class Config:
     issue: IssueConfig
 
     @classmethod
-    def from_dict(cls, data: dict) -> Self:
+    def from_dict(cls, data: Data) -> Self:
         return cls(
             project_id=data["project_id"],
             team_id=data["team_id"],

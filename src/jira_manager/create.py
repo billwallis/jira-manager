@@ -22,17 +22,17 @@ def validate_jira_key(key: str) -> str:
     raise ValueError(f"{key!r} is not a valid Jira key")
 
 
-IssueType: LabelledEnum = LabelledEnum(
+IssueType: type[LabelledEnum] = LabelledEnum(  # type: ignore
     "IssueType",
     DEFAULT_CONFIG.issue.issue_types.enum_data,
 )
 
-Priority: LabelledEnum = LabelledEnum(
+Priority: type[LabelledEnum] = LabelledEnum(  # type: ignore
     "Priority",
     DEFAULT_CONFIG.issue.priority.enum_data,
 )
 
-Label = enum.StrEnum(
+Label = enum.StrEnum(  # type: ignore
     "Label",
     DEFAULT_CONFIG.issue.label.enum_data,
 )
@@ -84,10 +84,10 @@ class CreatePayload:
 
     assignee: str | None = dataclasses.field(default=None)
     description: str | None = dataclasses.field(default=None)
-    issue_type: IssueType = dataclasses.field(default=IssueType.TASK)
+    issue_type: IssueType = dataclasses.field(default=IssueType.from_label("Task"))  # type: ignore
     labels: list[Label] | None = dataclasses.field(default=None)
     parent: str | None = dataclasses.field(default=None)
-    priority: Priority | None = dataclasses.field(default=None)
+    priority: Priority | None = dataclasses.field(default=None)  # type: ignore
     project: str = dataclasses.field(default=PROJECT_ID)
     team: str = dataclasses.field(default=TEAM_ID)
 
@@ -102,7 +102,8 @@ class CreatePayload:
                 "summary": self.summary,
                 "project": {"id": self.project},
                 "customfield_10001": self.team,
-                "issuetype": {"id": self.issue_type.id},
+                # "issuetype": {"id": self.issue_type.id},  # mypy doesn't like this :thinking:
+                "issuetype": {"id": getattr(self.issue_type, "id")},
             },
         )
 

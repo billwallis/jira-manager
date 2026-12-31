@@ -35,12 +35,12 @@ class MockResponse:
 
 
 class MockJiraClient:
-    def __init__(self, **kwargs) -> None:
+    def __init__(self, **kwargs: Any) -> None:
         _ = kwargs  # just to keep static analysis happy
         self.base_url = BASE_URL
 
     @staticmethod
-    def get_issue(issue_key_or_id: str) -> dict:
+    def get_issue(issue_key_or_id: str) -> dict[str, Any]:
         responses = {
             "ABC-123": {
                 "id": "12345",
@@ -52,7 +52,7 @@ class MockJiraClient:
         return responses[issue_key_or_id]
 
     @staticmethod
-    def create_issue(payload: dict) -> MockResponse:  # pragma: no cover
+    def create_issue(payload: dict[str, Any]) -> MockResponse:  # pragma: no cover
         p_summary = payload["fields"]["summary"]
         if p_summary == "error":
             raise RuntimeError("I'm a doctor, Jim, not a Jira ticket!")
@@ -80,7 +80,7 @@ def mock_jira_client(
     )
 
 
-def test__cli__can_print_version(capsys: pytest.CaptureFixture):
+def test__cli__can_print_version(capsys: pytest.CaptureFixture[str]):
     with pytest.raises(SystemExit) as err:
         cli.main(["--version"])
 
@@ -90,7 +90,7 @@ def test__cli__can_print_version(capsys: pytest.CaptureFixture):
     assert captured.err == ""
 
 
-def test__help__prints_help(capsys: pytest.CaptureFixture):
+def test__help__prints_help(capsys: pytest.CaptureFixture[str]):
     rc = cli.main(["help"])
     assert rc == 0
     captured__cmd = capsys.readouterr()
@@ -103,7 +103,7 @@ def test__help__prints_help(capsys: pytest.CaptureFixture):
     assert captured__cmd.err == captured__opt.err
 
 
-def test__cli__can_get_issue(capsys: pytest.CaptureFixture):
+def test__cli__can_get_issue(capsys: pytest.CaptureFixture[str]):
     with env_vars():
         rc = cli.main(["get", "issue", "ABC-123"])
 
@@ -134,7 +134,7 @@ def test__cli__can_get_issue(capsys: pytest.CaptureFixture):
     ],
 )
 def test__cli__create_issue__can_create_an_issue(
-    capsys: pytest.CaptureFixture,
+    capsys: pytest.CaptureFixture[str],
     args: Sequence[str],
     expected: str,
 ):
@@ -148,7 +148,7 @@ def test__cli__create_issue__can_create_an_issue(
 
 
 def test__cli__create_issue__is_skipped_when_debugging_enabled(
-    capsys: pytest.CaptureFixture,
+    capsys: pytest.CaptureFixture[str],
 ):
     with env_vars():
         rc = cli.main(["create", "issue", "--summary", "Test 1", "--debug"])
@@ -160,7 +160,7 @@ def test__cli__create_issue__is_skipped_when_debugging_enabled(
 
 
 def test__cli__create_issue__returns_non_zero_exit_code_on_failure(
-    capsys: pytest.CaptureFixture,
+    capsys: pytest.CaptureFixture[str],
 ):
     with env_vars():
         rc = cli.main(["create", "issue", "--summary", "error"])

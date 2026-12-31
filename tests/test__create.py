@@ -24,7 +24,7 @@ def test__validate_jira_key__raises_error_with_invalid_key(key: str):
         create.validate_jira_key(key)
 
 
-class CustomLabelledEnum(create.LabelledEnum):
+class CustomLabelledEnum(config.LabelledEnum):
     FOO = config.LabelledID(id="101", label="Foo")
     BAR = config.LabelledID(id="102", label="Bar")
     BAZ = config.LabelledID(id="103", label="Baz")
@@ -58,7 +58,7 @@ def test__payload__can_be_minimally_instantiated():
     assert payload.summary == "Something"
     assert payload.assignee is None
     assert payload.description is None
-    assert payload.issue_type == create.IssueType.TASK
+    assert payload.issue_type == create.IssueType.from_label("Task")
     assert payload.labels is None
     assert payload.parent is None
     assert payload.priority is None
@@ -74,7 +74,7 @@ def test__payload__can_be_minimally_instantiated():
             create.MarshalledPayload(
                 fields={
                     "summary": "Something",
-                    "issuetype": {"id": create.IssueType.TASK.id},
+                    "issuetype": {"id": create.IssueType.from_label("Task").id},
                     "project": {"id": create.PROJECT_ID},
                     "customfield_10001": create.TEAM_ID,
                 },
@@ -85,19 +85,22 @@ def test__payload__can_be_minimally_instantiated():
                 summary="Something else",
                 project="12345",
                 team="ab12-34cd",
-                issue_type=create.IssueType.STORY,
+                issue_type=create.IssueType.from_label("Story"),
                 description="What a beaut!",
                 assignee="1729",
-                labels=[create.Label.ENGINEERING, create.Label.ORANGE],
+                labels=[
+                    create.Label("KiwiEngineering"),
+                    create.Label("OrangeKiwi"),
+                ],
                 parent="FOO-999",
-                priority=create.Priority.VERY_HIGH,
+                priority=create.Priority.from_label("Very High"),
             ),
             create.MarshalledPayload(
                 fields={
                     "summary": "Something else",
                     "project": {"id": "12345"},
                     "customfield_10001": "ab12-34cd",
-                    "issuetype": {"id": create.IssueType.STORY.id},
+                    "issuetype": {"id": create.IssueType.from_label("Story").id},
                     "description": {
                         "content": [
                             {

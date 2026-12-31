@@ -1,5 +1,6 @@
 import http
 import types
+from typing import Any, NoReturn
 
 import pytest
 import requests
@@ -31,7 +32,7 @@ def test__client__can_post_graphql_query(
 ):
     query = "query getMe {me {user {... on AtlassianAccountUser {accountId}}}}"
 
-    def mock_post(**kwargs):
+    def mock_post(**kwargs: Any):
         assert kwargs["url"] == "https://foo-bar.atlassian.net/gateway/api/graphql"
         assert kwargs["data"] == f'{{"query": "{query}", "variables": {{}}}}'
 
@@ -46,7 +47,7 @@ def test__client__can_search_jql(
     jql = "project = X order by updated -30d"
     fields = ["key", "foo", "bar"]
 
-    def mock_get(**kwargs):
+    def mock_get(**kwargs: Any):
         assert kwargs["url"] == "https://foo-bar.atlassian.net/rest/api/3/search/jql"
         assert kwargs["params"] == {
             "jql": jql,
@@ -95,7 +96,7 @@ def test__client__can_search_jql_with_multiple_results(
         ),
     }
 
-    def mock_get(**kwargs):
+    def mock_get(**kwargs: Any):
         return search_results[kwargs["params"].get("nextPageToken")]
 
     monkeypatch.setattr(requests, "get", mock_get)
@@ -107,7 +108,7 @@ def test__client__search_jql_raises_runtime_error_without_200(
     jira_client: client.JiraClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    def mock_get(**kwargs):
+    def mock_get(**kwargs: Any):
         return types.SimpleNamespace(
             status_code=http.HTTPStatus.BAD_REQUEST,
             text="oh no!",
@@ -122,10 +123,10 @@ def test__client__search_jql_json_error_exits_early(
     jira_client: client.JiraClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    def raise_json_decode_error():
+    def raise_json_decode_error() -> NoReturn:
         raise requests.JSONDecodeError("", "", 0)
 
-    def mock_get(**kwargs):
+    def mock_get(**kwargs: Any):
         return types.SimpleNamespace(
             status_code=http.HTTPStatus.OK,
             json=lambda: raise_json_decode_error(),
@@ -140,7 +141,7 @@ def test__client__search_jql_missing_keys_raises_value_error(
     jira_client: client.JiraClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    def mock_get(**kwargs):
+    def mock_get(**kwargs: Any):
         return types.SimpleNamespace(
             status_code=http.HTTPStatus.OK,
             # no `isLast` flag
@@ -170,7 +171,7 @@ def test__client__can_create_issue(
             },
         },
     }
-    def mock_post(**kwargs):
+    def mock_post(**kwargs: Any):
         return types.SimpleNamespace(
             status_code=http.HTTPStatus.CREATED,
             json=lambda: issue,
@@ -191,7 +192,7 @@ def test__client__create_issue_raises_error(
     jira_client: client.JiraClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    def mock_post(**kwargs):
+    def mock_post(**kwargs: Any):
         return types.SimpleNamespace(
             status_code=http.HTTPStatus.BAD_REQUEST,
             text="Bad request",
@@ -212,7 +213,7 @@ def test__client__can_get_issue_by_key(
         "key": "ABC-123",
         "fields": {},
     }
-    def mock_get(**kwargs):
+    def mock_get(**kwargs: Any):
         return types.SimpleNamespace(
             status_code=http.HTTPStatus.OK,
             json=lambda: issue,
@@ -226,7 +227,7 @@ def test__client__get_issue_raises_error(
     jira_client: client.JiraClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    def mock_get(**kwargs):
+    def mock_get(**kwargs: Any):
         return types.SimpleNamespace(
             status_code=http.HTTPStatus.NOT_FOUND,
             text="Issue not found",
@@ -246,7 +247,7 @@ def test__client__can_get_fields(
         {"id": "summary", "key": "summary", "name": "Summary"},
         {"id": "customfield_10001", "key": "customfield_10001", "name": "Team"},
     ]
-    def mock_get(**kwargs):
+    def mock_get(**kwargs: Any):
         return types.SimpleNamespace(
             status_code=http.HTTPStatus.OK,
             json=lambda: fields,
@@ -260,7 +261,7 @@ def test__client__get_fields_raises_error(
     jira_client: client.JiraClient,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    def mock_get(**kwargs):
+    def mock_get(**kwargs: Any):
         return types.SimpleNamespace(
             status_code=http.HTTPStatus.BAD_GATEWAY,
             text="You shall not pass!",

@@ -1,5 +1,6 @@
 import http
 import json
+from typing import Any, TypeAlias
 
 import requests
 import requests.auth
@@ -10,6 +11,8 @@ BASE_URL = "https://{domain}.atlassian.net/"
 DEFAULT_TIMEOUT_SECONDS = 60
 DEFAULT_PAGE_SIZE = 100
 MAX_RETRIES = 5
+
+SimpleDict: TypeAlias = dict[str, None | bool | int | str]
 
 
 class JiraClient:
@@ -26,7 +29,7 @@ class JiraClient:
         self.auth = requests.auth.HTTPBasicAuth(username=key, password=secret)
 
     @property
-    def request_headers(self) -> dict:
+    def request_headers(self) -> dict[str, str]:
         """
         Default request headers.
         """
@@ -39,7 +42,7 @@ class JiraClient:
     def graphql(
         self,
         query: str,
-        variables: dict | None = None,
+        variables: SimpleDict | None = None,
     ) -> requests.Response:
         """
         https://developer.atlassian.com/platform/atlassian-graphql-api/graphql/#overview
@@ -59,20 +62,20 @@ class JiraClient:
             timeout=DEFAULT_TIMEOUT_SECONDS,
         )
 
-    def search_jql(self, jql: str, fields: list[str]) -> list[dict]:
+    def search_jql(self, jql: str, fields: list[str]) -> list[Any]:
         """
         https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/#api-rest-api-3-search-jql-get
         """
 
         endpoint = "rest/api/3/search/jql"
-        query: dict[str, str | int | None] = {
+        query: SimpleDict = {
             "jql": jql,
             "maxResults": DEFAULT_PAGE_SIZE,
             "fields": ",".join(fields),
             "expand": "renderedFields,names",
             "nextPageToken": None,
         }
-        search_results: list[dict] = []
+        search_results: list[Any] = []
         is_last = False
         while not is_last:
             response = requests.get(
@@ -102,7 +105,7 @@ class JiraClient:
 
         return search_results
 
-    def create_issue(self, payload: create.MarshalledPayload) -> dict:
+    def create_issue(self, payload: create.MarshalledPayload) -> Any:
         """
         https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-post
         """
@@ -120,7 +123,7 @@ class JiraClient:
         else:
             return response.json()
 
-    def get_issue(self, issue_id_or_key: str) -> dict:
+    def get_issue(self, issue_id_or_key: str) -> Any:
         """
         https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-get
         """
@@ -137,7 +140,7 @@ class JiraClient:
         else:
             return response.json()
 
-    def get_fields(self) -> dict:
+    def get_fields(self) -> Any:
         """
         https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-fields/#api-rest-api-3-field-get
         """
