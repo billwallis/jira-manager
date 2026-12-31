@@ -91,7 +91,7 @@ control.expr = "sys.platform"
 [[tool.poe.tasks.lint.switch]]
 case = "win32"
 shell = """
-    echo '=== mypy checks ==='
+    echo '=== type checks ==='
     mypy . --strict
     echo '=== pre-commit checks ==='
     SKIP=identity pre-commit run --all-files --hook-stage pre-commit
@@ -101,8 +101,8 @@ shell = """
 
 [[tool.poe.tasks.lint.switch]]
 shell = """
-    echo '\\033[0;34mmypy checks\\033[0m'
-    mypy .
+    echo '\\033[0;34mtype checks\\033[0m'
+    mypy . --strict
     echo '\\033[0;34mpre-commit checks\\033[0m'
     SKIP=identity pre-commit run --all-files --hook-stage pre-commit
     echo '\\033[0;34mpre-push checks\\033[0m'
