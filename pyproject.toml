@@ -47,9 +47,13 @@ test = [
 testpaths = ["tests"]
 
 
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+
 [tool.coverage]
-#run.patch = ["subprocess"]
-#run.parallel = true
 run.source = ["src", "tests"]
 run.plugins = ["covdefaults"]  # https://youtu.be/70T6OxKwxm0
 report.fail_under = 100
@@ -88,7 +92,7 @@ control.expr = "sys.platform"
 case = "win32"
 shell = """
     echo '=== mypy checks ==='
-    mypy .
+    mypy . --strict
     echo '=== pre-commit checks ==='
     SKIP=identity pre-commit run --all-files --hook-stage pre-commit
     echo '=== pre-push checks ==='

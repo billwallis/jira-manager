@@ -1,0 +1,35 @@
+project_id = "19684"  # Data Ecosystem & AI: Finance  (DEFIN)
+team_id = "6933e7bd-dfcc-4128-85e3-1031949546a0"  # DEFIN_KIWI
+
+[issue.issue_types]
+default = "TASK"
+enum_type = "LabelledEnum"
+
+[issue.issue_types.enum_data]
+EPIC = {id = "10000", label = "Epic"}
+STORY = {id = "10023", label = "Story"}
+TASK = {id = "10021", label = "Task"}
+BUG = {id = "10024", label = "Bug"}
+# SUBTASK = {id = "10022", label = "Sub-task"}
+SPIKE = {id = "10041", label = "Spike"}
+
+[issue.priority]
+#default = none
+enum_type = "LabelledEnum"
+
+[issue.priority.enum_data]
+LOW = {id = "10010", label = "Low"}
+MEDIUM = {id = "10009", label = "Medium"}
+HIGH = {id = "10008", label = "High"}
+VERY_HIGH = {id = "10016", label = "Very High"}
+
+[issue.label]
+default = []
+enum_type = "StrEnum"
+
+[issue.label.enum_data]
+MANAGEMENT = "KiwiManagement"
+MODELLING = "KiwiDataModelling"
+ENGINEERING = "KiwiEngineering"
+ORANGE = "OrangeKiwi"
+RED = "RedKiwi"
