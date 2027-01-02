@@ -37,7 +37,15 @@ def _create(args: argparse.Namespace) -> int:
             secret=os.environ["JIRA_SECRET"],
         )
         # TODO: Get the properties interactively, like the copier `copy` command
-        create_keys = ["summary", "description", "parent", "issue_type", "priority", "labels"]
+        create_keys = [
+            "summary",
+            "description",
+            "assignee",
+            "parent",
+            "issue_type",
+            "priority",
+            "labels",
+        ]
         create_args = {k: getattr(args, k) for k in create_keys if getattr(args, k)}
         create_payload = create.CreatePayload(**create_args)
         if args.debug:
@@ -87,6 +95,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     create_issue_parser = create__subparsers.add_parser("issue")
     create_issue_parser.add_argument("--summary", required=True)
     create_issue_parser.add_argument("--description")
+    create_issue_parser.add_argument("--assignee")
     create_issue_parser.add_argument(
         "--parent",
         type=create.validate_jira_key,
