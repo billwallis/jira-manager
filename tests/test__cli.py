@@ -124,6 +124,7 @@ def test__cli__can_get_issue(capsys: pytest.CaptureFixture[str]):
             [
                 *("--summary", "Test 2"),
                 *("--description", "Something something dark side"),
+                *("--assignee", "12345:12ab-cd34-56ef-7890"),
                 *("--parent", "XYZ-1"),
                 *("--issue-type", "Bug"),
                 *("--priority", "Very High"),
